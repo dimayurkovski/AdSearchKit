@@ -55,7 +55,7 @@ public enum AdSearch {
      *
      * - Example: To log the framework version, use `AdSearchKit.version`.
      */
-    public static let version = "1.4"
+    public static let version = "1.4.1"
 }
 
 
@@ -138,10 +138,7 @@ public extension AdSearch {
      *     }
      * }
      * ```
-     *
-     * - Note: Available on iOS 13.0+, macOS 10.15+ with Swift 5.5+.
      */
-    @available(iOS 13.0, macOS 10.15, *)
     static func attribution() async throws -> Attribution {
         return try await withCheckedThrowingContinuation { continuation in
             attribution { result in
@@ -337,19 +334,11 @@ public extension AdSearch.Attribution {
 public extension AdSearch {
     
     /**
-     * Retrieves the attribution token for iOS 14.3 and later versions.
+     * Retrieves the attribution token using `AAAttribution`.
      *
-     * This method fetches the attribution token using `AAAttribution` if the device is running iOS 14.3 or later.
-     * If the device is running an earlier version of iOS, it returns `nil`.
-     *
-     * - Returns: The attribution token if available, otherwise `nil`.
-     *
-     * - Note: This method is only available on devices running iOS 14.3 or later.
+     * - Returns: The attribution token, or `nil` if it could not be generated.
      */
     static func attributionToken() -> String? {
-        guard #available(iOS 14.3, macOS 11.1, *) else {
-            return nil
-        }
-        return try? AAAttribution.attributionToken()
+        try? AAAttribution.attributionToken()
     }
 }

@@ -14,6 +14,11 @@ AdSearchKit is a Swift framework for interacting with Apple's AdServices API to 
 
 - **iOS** 15.0+
 - **iPadOS** 15.0+
+- **Mac Catalyst** 15.0+
+- **macOS** 12.0+
+- **visionOS** 1.0+
+
+Apple Ads campaigns run on the App Store for iPhone and iPad. On other platforms the attribution API is available, but there may be no ad attribution to return.
 
 ## Usage
 
@@ -55,7 +60,7 @@ To install AdSearchKit using Swift Package Manager, add the following dependency
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/dimayurkovski/AdSearchKit.git", from: "1.4.0")
+    .package(url: "https://github.com/dimayurkovski/AdSearchKit.git", from: "1.4.1")
 ]
 ```
 

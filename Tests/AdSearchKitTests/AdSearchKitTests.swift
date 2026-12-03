@@ -166,7 +166,7 @@ final class AttributionModelTests: XCTestCase {
 final class RequestTests: XCTestCase {
 
     func testVersion() {
-        XCTAssertEqual(AdSearch.version, "1.4")
+        XCTAssertEqual(AdSearch.version, "1.4.1")
     }
 
     func testMakeRequest() throws {

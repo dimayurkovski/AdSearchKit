@@ -5,7 +5,10 @@ import PackageDescription
 let package = Package(
     name: "AdSearchKit",
     platforms: [
-        .iOS(.v15)
+        .iOS(.v15),
+        .macOS(.v12),
+        .macCatalyst(.v15),
+        .visionOS(.v1)
     ],
     products: [
         .library(name: "AdSearchKit", targets: ["AdSearchKit"]),
