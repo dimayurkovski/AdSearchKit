@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'AdSearchKit'
-  s.version = '1.3'
+  s.version = '1.4'
   s.summary = 'AdSearchKit fetches Apple Search Ads attribution data via AdServices API.'
   s.homepage = 'https://github.com/dimayurkovski/AdSearchKit'
   s.license = { :type => 'MIT', :file => 'LICENSE' }

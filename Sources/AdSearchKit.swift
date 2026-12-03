@@ -55,7 +55,7 @@ public enum AdSearch {
      *
      * - Example: To log the framework version, use `AdSearchKit.version`.
      */
-    public static let version = "1.3"
+    public static let version = "1.4"
 }
 
 
@@ -99,6 +99,12 @@ public extension AdSearch {
      * }
      * ```
      *
+     * Response Handling:
+     * - `200`: The attribution record is decoded and returned.
+     * - `400`: The token is invalid, `AdSearchError.invalidToken` is returned.
+     * - `404` and `500`: The request is retried every 5 seconds, up to 3 times, as recommended by Apple.
+     *   A `404` can occur when the request is sent too soon after the token was generated.
+     *
      * - Parameter completion: A closure that returns a `Result` with either the `Attribution` data on success
      *                         or an error on failure.
      *
@@ -108,35 +114,7 @@ public extension AdSearch {
      * For more information, refer to the Apple documentation on [AAAttribution.attributionToken()](https://developer.apple.com/documentation/adservices/aaattribution/attributiontoken()).
      */
     static func attribution(_ completion: @escaping AdSearchCompletion) {
-        guard let token = attributionToken() else {
-            completion(.failure(AdSearchError.invalidToken))
-            return
-        }
-        
-        guard let url = URL(string: "https://api-adservices.apple.com/api/v1/") else {
-            completion(.failure(AdSearchError.invalidUrl))
-            return
-        }
-        
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 120)
-        request.httpMethod = "POST"
-        request.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
-        request.httpBody = token.data(using: .utf8)
-        
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
-            if let error {
-                completion(.failure(error))
-            } else {
-                if let data, let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200, let value = try? JSONDecoder().decode(Attribution.self, from: data) {
-                    
-                    completion(.success(value))
-                } else {
-                    completion(.failure(AdSearchError.invalidResponse))
-                }
-            }
-        }
-        
-        task.resume()
+        attribution(token: attributionToken(), completion: completion)
     }
 
     /**
@@ -170,6 +148,85 @@ public extension AdSearch {
                 continuation.resume(with: result)
             }
         }
+    }
+}
+
+// MARK: - Request
+
+extension AdSearch {
+
+    static let maxRetries = 3
+    static let defaultRetryInterval: TimeInterval = 5
+
+    static func attribution(
+        token: String?,
+        session: URLSession = .shared,
+        retryInterval: TimeInterval = defaultRetryInterval,
+        completion: @escaping AdSearchCompletion
+    ) {
+        guard let token else {
+            completion(.failure(AdSearchError.invalidToken))
+            return
+        }
+
+        guard let request = makeRequest(token: token) else {
+            completion(.failure(AdSearchError.invalidUrl))
+            return
+        }
+
+        send(request, session: session, retriesLeft: maxRetries, retryInterval: retryInterval, completion: completion)
+    }
+
+    static func makeRequest(token: String) -> URLRequest? {
+        guard let url = URL(string: "https://api-adservices.apple.com/api/v1/") else {
+            return nil
+        }
+
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 120)
+        request.httpMethod = "POST"
+        request.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
+        request.httpBody = token.data(using: .utf8)
+        return request
+    }
+
+    static func send(
+        _ request: URLRequest,
+        session: URLSession = .shared,
+        retriesLeft: Int,
+        retryInterval: TimeInterval = defaultRetryInterval,
+        completion: @escaping AdSearchCompletion
+    ) {
+        let task = session.dataTask(with: request) { data, response, error in
+            if let error {
+                completion(.failure(error))
+                return
+            }
+
+            let statusCode = (response as? HTTPURLResponse)?.statusCode
+
+            switch statusCode {
+            case 200:
+                if let data, let value = try? JSONDecoder().decode(Attribution.self, from: data) {
+                    completion(.success(value))
+                } else {
+                    completion(.failure(AdSearchError.invalidResponse))
+                }
+            case 400:
+                completion(.failure(AdSearchError.invalidToken))
+            case 404, 500:
+                guard retriesLeft > 0 else {
+                    completion(.failure(AdSearchError.invalidResponse))
+                    return
+                }
+                DispatchQueue.global().asyncAfter(deadline: .now() + retryInterval) {
+                    send(request, session: session, retriesLeft: retriesLeft - 1, retryInterval: retryInterval, completion: completion)
+                }
+            default:
+                completion(.failure(AdSearchError.invalidResponse))
+            }
+        }
+
+        task.resume()
     }
 }
 

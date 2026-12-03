@@ -13,5 +13,7 @@ let package = Package(
     targets: [
         .target(name: "AdSearchKit",
                 resources: [.process("PrivacyInfo.xcprivacy")]),
+        .testTarget(name: "AdSearchKitTests",
+                    dependencies: ["AdSearchKit"]),
     ]
 )
