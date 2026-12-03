@@ -5,14 +5,14 @@ AdSearchKit is a Swift framework for interacting with Apple's AdServices API to 
 ## Features
 
 - **Fetch Attribution Data**: Retrieves attribution data from Apple's AdServices API using an attribution token.
-- **Detailed Campaign Insights**: Access campaign, ad group, and keyword IDs for granular attribution analysis.
+- **Detailed Campaign Insights**: Access campaign, ad group, keyword and ad IDs, ad placement, and tap-through or view-through claim type.
 - **Error Handling**: Handles potential errors, such as invalid tokens or network issues.
 - **Sandbox Mode**: Supports sandbox testing with a default `sandboxOrgId`.
 
 ## Requirements
 
-- **iOS** 12.0+
-- **iPadOS** 12.0+
+- **iOS** 15.0+
+- **iPadOS** 15.0+
 
 ## Usage
 
@@ -33,7 +33,17 @@ AdSearch.attribution { attribution in
         print("Error: \(error)")
     }
 }
+```
 
+Or with async/await:
+
+```swift
+do {
+    let attribution = try await AdSearch.attribution()
+    print("Campaign ID: \(attribution.campaignId ?? 0)")
+} catch {
+    print("Error: \(error)")
+}
 ```
 
 ## Installation
@@ -44,7 +54,7 @@ To install AdSearchKit using Swift Package Manager, add the following dependency
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/dimayurkovski/AdSearchKit.git", from: "1.1.0")
+    .package(url: "https://github.com/dimayurkovski/AdSearchKit.git", from: "1.3.0")
 ]
 ```
 

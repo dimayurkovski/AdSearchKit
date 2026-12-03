@@ -55,7 +55,7 @@ public enum AdSearch {
      *
      * - Example: To log the framework version, use `AdSearchKit.version`.
      */
-    public static let version = "1.2"
+    public static let version = "1.3"
 }
 
 
@@ -82,31 +82,30 @@ public extension AdSearch {
      * --data-raw 'YOUR_ATTRIBUTION_TOKEN'
      * ```
      *
-     * Example Response Payload (Click-through attribution):
+     * Example Response Payload (Tap-through attribution):
      * ```
      * {
      *   "attribution": true,
      *   "orgId": 40669820,
      *   "campaignId": 542370539,
      *   "conversionType": "Download",
-     *   "clickDate": "2020-04-08T17:17Z",
+     *   "clickDate": "2024-10-08T17:17Z",
      *   "claimType": "Click",
      *   "adGroupId": 542317095,
      *   "countryOrRegion": "US",
      *   "keywordId": 87675432,
      *   "adId": 542317136,
-     *   "creativeSetId": 542317200
+     *   "supplyPlacement": "APPSTORE_SEARCH_RESULTS"
      * }
      * ```
      *
      * - Parameter completion: A closure that returns a `Result` with either the `Attribution` data on success
      *                         or an error on failure.
      *
-     * - Note: The request will fail if the attribution token is invalid, expired, or if the URL is incorrect. The
-     *         response must match the expected format, and developers should ensure that tokens are used within
-     *         their 24-hour TTL to maintain validity.
+     * - Note: The request will fail if the attribution token is invalid or expired. Tokens are valid for 24 hours,
+     *         after that the API returns `404`.
      *
-     * For more information, refer to the Apple documentation on [AAAttribution.attributionToken()](https://developer.apple.com/documentation/adservices/aaattribution/attributiontoken#Attribution-payload-descriptions).
+     * For more information, refer to the Apple documentation on [AAAttribution.attributionToken()](https://developer.apple.com/documentation/adservices/aaattribution/attributiontoken()).
      */
     static func attribution(_ completion: @escaping AdSearchCompletion) {
         guard let token = attributionToken() else {
@@ -114,7 +113,7 @@ public extension AdSearch {
             return
         }
         
-        guard  let url = URL(string: "https://api-adservices.apple.com/api/v1") else {
+        guard let url = URL(string: "https://api-adservices.apple.com/api/v1/") else {
             completion(.failure(AdSearchError.invalidUrl))
             return
         }
@@ -215,19 +214,21 @@ public extension AdSearch {
      * - `attribution`: A boolean indicating whether the attribution was successful.
      * - `orgId`: The organization ID associated with the attribution.
      * - `campaignId`: The campaign ID associated with the attribution.
-     * - `conversionType`: The type of conversion for the attribution ("Download" or "Redownload").
-     * - `claimType`: The type of claim associated with the attribution ("Click" or "Impression").
-     * - `clickDate`: The date when the ad was clicked (only present in detailed payload when claimType is "Click").
-     * - `impressionDate`: The date when the ad was viewed (only present in detailed payload when claimType is "Impression").
+     * - `conversionType`: The type of conversion for the attribution ("Download", "Redownload" or "PreOrder").
+     * - `claimType`: The type of claim associated with the attribution ("Click" for tap-through or "Impression"
+     *   for view-through). Tap-through takes priority over view-through.
+     * - `clickDate`: The date and time the ad was tapped, present when `claimType` is "Click".
+     * - `impressionDate`: The date and time the ad was viewed in UTC, present when `claimType` is "Impression".
      * - `adGroupId`: The ad group ID associated with the attribution.
-     * - `countryOrRegion`: The country or region where the attribution occurred.
-     * - `keywordId`: The keyword ID associated with the attribution.
-     * - `adId`: The ad ID associated with the attribution.
-     * - `creativeSetId`: The creative set ID associated with the attribution.
+     * - `countryOrRegion`: The country or region of the campaign.
+     * - `keywordId`: The keyword ID associated with the attribution. Not returned when search match is enabled.
+     * - `adId`: The identifier of the ad assigned to the ad group. Available on iOS 15.2 and later.
+     * - `supplyPlacement`: The ad placement ("APPSTORE_SEARCH_RESULTS", "APPSTORE_SEARCH_TAB",
+     *   "APPSTORE_TODAY_TAB" or "APPSTORE_PRODUCT_PAGES").
+     * - `creativeSetId`: The creative set ID. No longer documented by Apple and kept for compatibility.
      *
-     * - Note: The `clickDate` and `impressionDate` fields are only returned in the detailed payload when the user
-     *         has opted into tracking via ATT (App Tracking Transparency) for the specific app.
-     *         View-through attribution (VTA) with `impressionDate` is available since March 2025.
+     * - Note: Dates are returned in the "yyyy-MM-dd'T'HH:mmZ" format, for example "2024-10-08T17:17Z".
+     *         `attribution` is `false` when no matching record is found or the ad group uses age or gender targeting.
      *
      * - Note: The default value for the `orgId` is `sandboxOrgId`, which is set to `1234567890` by default.
      *         This ID is typically used in sandbox or testing environments to allow developers to interact with the framework
@@ -245,6 +246,7 @@ public extension AdSearch {
         public let countryOrRegion: String?
         public let keywordId: Int?
         public let adId: Int?
+        public let supplyPlacement: String?
         public let creativeSetId: Int?
     }
 }
